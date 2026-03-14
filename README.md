@@ -2,6 +2,8 @@
 
 TypeScript client for the Puppet Master HTML-to-PDF server.
 
+Puppet Master server: [Codebucket-Solutions/puppet-master](https://github.com/Codebucket-Solutions/puppet-master)
+
 The uploaded server code shows that this client talks to a single `POST /pdf` endpoint, sends a JSON body shaped like `{ task: ... }`, and downloads the generated PDF as a file stream.
 
 ## Install
@@ -38,6 +40,30 @@ await client.pdf({
     format: "A4",
     printBackground: true,
   },
+});
+```
+
+## CommonJS Usage
+
+```js
+const { PuppetMaster } = require("@codebucket/puppet-master");
+
+const puppetMaster = new PuppetMaster({
+  baseUrl: process.env.PUPPETMASTER_BASEURL,
+  apiKey: process.env.PUPPETMASTER_APIKEY,
+});
+
+await puppetMaster.pdf({
+  content: allPages,
+  launchOptions: {
+    args: ["--no-sandbox"],
+  },
+  pageOptions: { waitUntil: "networkidle0" },
+  pdfOptions: {
+    format: "A4",
+    printBackground: true,
+  },
+  pdfPath: "path to your pdf",
 });
 ```
 
