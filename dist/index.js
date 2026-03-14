@@ -32,8 +32,58 @@ const util_1 = __importDefault(require("util"));
 const stream_1 = __importDefault(require("stream"));
 const fs_1 = __importDefault(require("fs"));
 const pipeline = util_1.default.promisify(stream_1.default.pipeline);
+function assertNonEmptyString(value, fieldName) {
+    if (typeof value !== "string" || value.trim().length === 0) {
+        throw new Error(`${fieldName} must be a non-empty string.`);
+    }
+}
+async function streamToString(readable) {
+    const chunks = [];
+    return await new Promise((resolve, reject) => {
+        readable.on("data", (chunk) => chunks.push(Buffer.from(chunk)));
+        readable.on("error", reject);
+        readable.on("end", () => resolve(Buffer.concat(chunks).toString("utf8")));
+    });
+}
+async function extractAxiosErrorMessage(err) {
+    const responseData = err.response?.data;
+    if (!responseData) {
+        return err.message;
+    }
+    if (typeof responseData === "string") {
+        try {
+            const parsed = JSON.parse(responseData);
+            return parsed.message ?? err.message;
+        }
+        catch {
+            return responseData;
+        }
+    }
+    if (typeof responseData.on === "function") {
+        const text = await streamToString(responseData);
+        try {
+            const parsed = JSON.parse(text);
+            return parsed.message ?? err.message;
+        }
+        catch {
+            return text;
+        }
+    }
+    if (typeof responseData === "object" && responseData !== null && "message" in responseData) {
+        const { message } = responseData;
+        if (typeof message === "string" && message.length > 0) {
+            return message;
+        }
+    }
+    return err.message;
+}
+function createRemotePdfTask(opts) {
+    const { pdfPath, ...task } = opts;
+    return task;
+}
 class PuppetMaster {
     constructor(opts) {
+        assertNonEmptyString(opts.baseUrl, "baseUrl");
         this.axios = axios_1.default.create({
             baseURL: opts.baseUrl,
             headers: {
@@ -41,28 +91,22 @@ class PuppetMaster {
             }
         });
     }
+    /**
+     * Render HTML content to a PDF via the remote Puppet Master service
+     * and stream the generated file to pdfPath on the local filesystem.
+     */
     async pdf(opts) {
+        assertNonEmptyString(opts.pdfPath, "pdfPath");
+        assertNonEmptyString(opts.content, "content");
         try {
-            const request = await this.axios.post("/pdf", { task: opts }, {
+            const request = await this.axios.post("/pdf", { task: createRemotePdfTask(opts) }, {
                 responseType: "stream"
             });
             await pipeline(request.data, fs_1.default.createWriteStream(opts.pdfPath));
         }
         catch (err) {
             if (err instanceof axios_1.AxiosError) {
-                err.response?.data.setEncoding('utf8');
-                function streamToString(stream) {
-                    const chunks = [];
-                    return new Promise((resolve, reject) => {
-                        stream.on('data', (chunk) => chunks.push(Buffer.from(chunk)));
-                        stream.on('error', (err) => reject(err));
-                        stream.on('end', () => resolve(Buffer.concat(chunks).toString('utf8')));
-                    });
-                }
-                const streamString = await streamToString(err.response?.data);
-                let data = JSON.parse(streamString);
-                console.log(data);
-                throw new Error(data.message);
+                throw new Error(await extractAxiosErrorMessage(err));
             }
             throw err;
         }

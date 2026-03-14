@@ -1,0 +1,92 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://codebucket.solutions/schemas/pdf-task-options.schema.json",
+  "title": "PuppetMaster PdfTaskOptions",
+  "description": "Client input accepted by PuppetMaster.pdf(). pdfPath is local-only; the remaining fields form the remote task payload.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "pdfPath",
+    "content"
+  ],
+  "properties": {
+    "pdfPath": {
+      "type": "string",
+      "description": "Local filesystem path where the downloaded PDF should be written."
+    },
+    "content": {
+      "type": "string",
+      "description": "HTML content passed to the remote server."
+    },
+    "launchOptions": {
+      "type": "object",
+      "description": "Options forwarded to puppeteer.launch on the server.",
+      "additionalProperties": true
+    },
+    "pageOptions": {
+      "type": "object",
+      "description": "Options forwarded to page.setContent on the server.",
+      "additionalProperties": true
+    },
+    "pdfOptions": {
+      "type": "object",
+      "description": "Options forwarded to page.pdf on the server.",
+      "additionalProperties": true
+    },
+    "otherPageFunctions": {
+      "type": "array",
+      "description": "Ordered page method calls. Each item is either [methodName] or [methodName, argsArray].",
+      "items": {
+        "oneOf": [
+          {
+            "type": "array",
+            "prefixItems": [
+              {
+                "type": "string"
+              }
+            ],
+            "minItems": 1,
+            "maxItems": 1
+          },
+          {
+            "type": "array",
+            "prefixItems": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "array",
+                "items": true
+              }
+            ],
+            "minItems": 2,
+            "maxItems": 2
+          }
+        ]
+      }
+    }
+  },
+  "examples": [
+    {
+      "pdfPath": "./invoice.pdf",
+      "content": "<html><body><h1>Invoice</h1></body></html>",
+      "pageOptions": {
+        "waitUntil": "networkidle0"
+      },
+      "pdfOptions": {
+        "format": "A4",
+        "printBackground": true
+      },
+      "otherPageFunctions": [
+        [
+          "waitForNetworkIdle",
+          [
+            {
+              "idleTime": 500
+            }
+          ]
+        ]
+      ]
+    }
+  ]
+}
