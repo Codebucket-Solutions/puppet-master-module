@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://codebucket.solutions/schemas/pdf-task-options.schema.json",
   "title": "PuppetMaster PdfTaskOptions",
-  "description": "Client input accepted by PuppetMaster.pdf(). pdfPath is local-only; the remaining fields form the remote task payload.",
+  "description": "Client input accepted by PuppetMaster.pdf() (the v1 method). pdfPath is local-only; the remaining fields form the remote task payload. For render(), see the server's openapi.yaml.",
   "type": "object",
   "additionalProperties": false,
   "required": [
@@ -20,7 +20,7 @@
     },
     "launchOptions": {
       "type": "object",
-      "description": "Options forwarded to puppeteer.launch on the server.",
+      "description": "Deprecated. Ignored by Puppet Master v2 servers, which decide how the browser starts.",
       "additionalProperties": true
     },
     "pageOptions": {
@@ -35,7 +35,7 @@
     },
     "otherPageFunctions": {
       "type": "array",
-      "description": "Ordered page method calls. Each item is either [methodName] or [methodName, argsArray].",
+      "description": "Ordered page method calls, run before the PDF is generated. Each item is either [methodName] or [methodName, argsArray]. v2 servers accept waitForNetworkIdle, waitForSelector, waitForFunction, waitForTimeout, emulateMediaType, setViewport, addStyleTag, addScriptTag, evaluate, click, type.",
       "items": {
         "oneOf": [
           {
