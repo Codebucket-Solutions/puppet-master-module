@@ -22,12 +22,12 @@
     "test": "tsc && node --test test/*.test.js"
   },
   "devDependencies": {
+    "@types/node": "^20.0.0",
     "ts-node": "^10.9.2",
-    "typescript": "^5.6.2",
-    "@types/node": "^20.0.0"
+    "typescript": "^5.6.2"
   },
   "dependencies": {
-    "axios": "^1.7.7"
+    "axios": "^1.21.1"
   },
   "keywords": [
     "puppeteer",
